@@ -597,9 +597,12 @@ function csvSummary(ev,m,btns){
 }
 function fname(kind,ev,m){
   ev=ev||S.events;m=m||S.meta;
-  const base=(m.site||'count').replace(/[^\p{L}\p{M}\p{N}_-]+/gu,'_').replace(/^_+|_+$/g,'')||'count';
+  const clean=v=>String(v||'').replace(/[^\p{L}\p{M}\p{N}_-]+/gu,'_').replace(/^_+|_+$/g,'');
   const t=ev.length?ev[0][0]:Date.now();
-  return `${base}_${kind}_${stamp(t)}.csv`;
+  // สถานี_รหัสผู้นับ_วันที่_เวลา  (ชนิดไฟล์อื่นนอกจากรายครั้ง ต่อท้ายเพื่อไม่ให้ชื่อซ้ำกัน)
+  const seg=[clean(m.site)||'count',clean(m.counter),stamp(t)].filter(Boolean);
+  if(kind&&kind!=='events')seg.push(clean(kind));
+  return seg.join('_')+'.csv';
 }
 function blobOf(text){return new Blob(['﻿'+text],{type:'text/csv;charset=utf-8'});}
 function download(name,text){
