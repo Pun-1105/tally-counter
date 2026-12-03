@@ -104,6 +104,14 @@ table.h th{font-size:12px;color:var(--muted);position:sticky;top:0;background:#f
 #ask .sb{padding:20px}
 #askMsg{font-size:17px;line-height:1.5;margin:0 0 16px;white-space:pre-line}
 #ask .acts{display:flex;gap:10px}#ask .acts .btn{flex:1}
+
+.tabs{display:flex;margin-bottom:12px}.tabs button{flex:1;padding:10px 6px;border:1.5px solid var(--line);background:#fff;font-weight:700;font-size:15px;cursor:pointer}
+.tabs button:first-child{border-radius:10px 0 0 10px}.tabs button:last-child{border-radius:0 10px 10px 0;margin-left:-1.5px}
+.tabs button.on{background:#111827;color:#fff;border-color:#111827}
+.rcard{border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px}
+.rt{font-weight:700;font-size:16px}.rs{font-size:13px;color:var(--muted);margin:2px 0 6px;font-variant-numeric:tabular-nums}
+.rc{font-size:14px;margin-bottom:8px}.rc span{display:inline-block;margin-right:12px;white-space:nowrap}
+.ra{display:flex;flex-wrap:wrap}.ra .btn{padding:8px 10px;font-size:14px;margin:0 6px 6px 0}
 </style>
 </head>
 <body>
@@ -124,7 +132,7 @@ table.h th{font-size:12px;color:var(--muted);position:sticky;top:0;background:#f
   <div id="last"></div>
   <div class="frow">
     <button class="fbtn" id="undo" disabled>↩ ยกเลิกล่าสุด</button>
-    <button class="fbtn" id="hist" aria-label="ประวัติ">☰</button>
+    <button class="fbtn" id="hist" aria-label="ประวัติ">🕘</button>
     <button class="fbtn" id="exp">⬇ ส่งออก CSV</button>
   </div>
   <div id="saved"></div>
@@ -170,8 +178,9 @@ table.h th{font-size:12px;color:var(--muted);position:sticky;top:0;background:#f
     <input class="in1" type="number" id="fInt" min="1" max="120" step="1" style="max-width:140px">
 
     <h3>จัดการข้อมูล</h3>
-    <button class="btn block danger" id="newRound">เริ่มรอบใหม่ (ล้างรายการที่นับไว้)</button>
-    <button class="btn block danger" id="wipeAll">ล้างทุกอย่างและคืนค่าเริ่มต้น</button>
+    <button class="btn block pri" id="newRound">💾 บันทึกรอบนี้ลงประวัติ แล้วเริ่มรอบใหม่</button>
+    <button class="btn block danger" id="clearRound">ล้างรอบนี้ทิ้ง (ไม่บันทึกประวัติ)</button>
+    <button class="btn block danger" id="wipeAll">ล้างทุกอย่างและคืนค่าเริ่มต้น (รวมประวัติรอบเก่า)</button>
     <p class="note">ข้อมูลเก็บในเบราว์เซอร์ของเครื่องนี้เท่านั้น ไม่ส่งออกอินเทอร์เน็ต ควรส่งออก CSV ก่อนล้างข้อมูลหรือเคลียร์ข้อมูลเบราว์เซอร์ทุกครั้ง</p>
   </div>
 </div></div>
@@ -183,6 +192,7 @@ table.h th{font-size:12px;color:var(--muted);position:sticky;top:0;background:#f
     <div class="stat" id="expStat"></div>
     <button class="btn pri block" id="dlEv">⬇ ดาวน์โหลด CSV — เวลาของทุกครั้งที่กด</button>
     <button class="btn dark block" id="dlSum">⬇ ดาวน์โหลด CSV — สรุปรายช่วงเวลา</button>
+    <button class="btn block" id="dlAll" style="display:none">⬇ ดาวน์โหลด CSV — ทุกรอบที่บันทึกไว้ + รอบนี้ (ไฟล์เดียว)</button>
     <button class="btn block" id="cpEv">📋 คัดลอก CSV (ทุกครั้งที่กด)</button>
     <button class="btn block" id="shEv" style="display:none">📤 แชร์ไฟล์ (LINE / อีเมล / Drive)</button>
     <button class="btn block" id="txEv">🔎 แสดงข้อความ CSV (ถ้าดาวน์โหลด/คัดลอกไม่ได้ ให้เลือกคัดลอกเอง)</button>
@@ -193,7 +203,7 @@ table.h th{font-size:12px;color:var(--muted);position:sticky;top:0;background:#f
 
 <!-- History -->
 <div class="ov" id="hisOv"><div class="sheet">
-  <div class="sh"><h2>รายการล่าสุด</h2><button data-close="hisOv" aria-label="ปิด">✕</button></div>
+  <div class="sh"><h2>ประวัติ</h2><button data-close="hisOv" aria-label="ปิด">✕</button></div>
   <div class="sb" id="hisBody"></div>
 </div></div>
 
@@ -213,8 +223,8 @@ const KEY='tallycounter.v1';
 const PALETTE=['#2563eb','#ea580c','#6b7280','#16a34a','#9333ea','#dc2626','#0891b2','#ca8a04','#db2777','#0f766e','#4338ca','#be123c'];
 const DEFAULT_BUTTONS=()=>[
   {id:'b1',label:'เดิน',color:'#2563eb'},
-  {id:'b2',label:'วิธีอื่น',color:'#ea580c'},
-  {id:'b3',label:'ไม่แน่ใจ',color:'#6b7280'}
+  {id:'b2',label:'วิน',color:'#ea580c'},
+  {id:'b3',label:'อื่นๆ',color:'#6b7280'}
 ];
 const DEFAULT=()=>({
   meta:{site:'',point:'',counter:'',note:''},
@@ -225,6 +235,18 @@ const DEFAULT=()=>({
 
 let S=load();
 let saveOk=true;
+const KEYR='tallycounter.rounds.v1';
+let R=loadRounds();   // saved (archived) rounds, oldest first
+function loadRounds(){try{const a=JSON.parse(localStorage.getItem(KEYR)||'[]');return Array.isArray(a)?a:[];}catch(e){return [];}}
+function saveRounds(){try{localStorage.setItem(KEYR,JSON.stringify(R));return true;}catch(e){return false;}}
+function archiveCurrent(){
+  if(!S.events.length)return true;
+  const rec={id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,4),saved:Date.now(),
+    meta:Object.assign({},S.meta),buttons:S.buttons.map(b=>({id:b.id,label:b.label,color:b.color})),events:S.events.slice()};
+  R.push(rec);
+  if(!saveRounds()){R.pop();toast('บันทึกประวัติไม่สำเร็จ (พื้นที่เต็ม/ไม่อนุญาต) — ส่งออก CSV ก่อน รอบนี้ยังไม่ถูกล้าง');return false;}
+  return true;
+}
 
 const $=id=>document.getElementById(id);
 const p2=n=>String(n).padStart(2,'0');
@@ -237,6 +259,8 @@ function load(){
       const o=JSON.parse(raw), d=DEFAULT();
       const s={meta:Object.assign(d.meta,o.meta||{}),buttons:Array.isArray(o.buttons)&&o.buttons.length?o.buttons:d.buttons,
         events:Array.isArray(o.events)?o.events:[],cfg:Object.assign(d.cfg,o.cfg||{})};
+      const old=s.buttons.map(b=>b.id+'|'+b.label).join(',');
+      if(!s.events.length&&old==='b1|เดิน,b2|วิธีอื่น,b3|ไม่แน่ใจ')s.buttons=DEFAULT_BUTTONS();
       return s;
     }
   }catch(e){}
@@ -437,70 +461,144 @@ $('addBtn').addEventListener('click',()=>{
   save();renderBtnList();
 });
 $('defBtn').addEventListener('click',async()=>{
-  if(await ask('คืนค่าปุ่มเป็น 3 ปุ่มเริ่มต้น (เดิน / วิธีอื่น / ไม่แน่ใจ)?\nข้อมูลที่นับไว้แล้วจะยังอยู่ใน CSV แต่จะไม่แสดงยอดบนปุ่มที่ถูกแทนที่','คืนค่า')){
+  if(await ask('คืนค่าปุ่มเป็น 3 ปุ่มเริ่มต้น (เดิน / วิน / อื่นๆ)?\nข้อมูลที่นับไว้แล้วจะยังอยู่ใน CSV แต่จะไม่แสดงยอดบนปุ่มที่ถูกแทนที่','คืนค่า')){
     S.buttons=DEFAULT_BUTTONS();save();renderBtnList();
   }
 });
 $('gear').addEventListener('click',()=>{fillSettings();open('setOv');});
 $('newRound').addEventListener('click',async()=>{
+  if(!S.events.length){toast('ยังไม่มีรายการให้บันทึก');return;}
+  if(await ask(`บันทึกรอบนี้ (${S.events.length} ครั้ง) ลงประวัติในเครื่อง แล้วเริ่มรอบใหม่?\n\nดูย้อนหลังและส่งออก CSV ได้ที่ปุ่ม 🕘`,'บันทึกและเริ่มรอบใหม่')){
+    if(archiveCurrent()){S.events=[];save();updateCounts();close('setOv');toast('บันทึกลงประวัติแล้ว — เริ่มรอบใหม่');}
+  }
+});
+$('clearRound').addEventListener('click',async()=>{
   if(!S.events.length){toast('ยังไม่มีรายการ');return;}
-  if(await ask(`ล้างรายการที่นับไว้ ${S.events.length} ครั้ง เพื่อเริ่มรอบใหม่?\n\nส่งออก CSV แล้วหรือยัง? การล้างย้อนกลับไม่ได้`,'ล้างรายการ')){
-    S.events=[];save();updateCounts();close('setOv');toast('เริ่มรอบใหม่แล้ว');
+  if(await ask(`ล้างรอบนี้ ${S.events.length} ครั้ง ทิ้งโดยไม่บันทึกประวัติ?\nส่งออก CSV แล้วหรือยัง? ย้อนกลับไม่ได้`,'ล้างทิ้ง')){
+    S.events=[];save();updateCounts();close('setOv');toast('ล้างรอบนี้แล้ว');
   }
 });
 $('wipeAll').addEventListener('click',async()=>{
   if(await ask('ล้างทุกอย่าง (รายการนับ ปุ่ม และการตั้งค่า) แล้วคืนเป็นค่าเริ่มต้น?\nย้อนกลับไม่ได้','ล้างทั้งหมด')){
-    S=DEFAULT();save();renderHeader();renderGrid();close('setOv');toast('คืนค่าเริ่มต้นแล้ว');
+    S=DEFAULT();R=[];saveRounds();save();renderHeader();renderGrid();close('setOv');toast('คืนค่าเริ่มต้นแล้ว');
   }
 });
 
 /* ---------- history ---------- */
-$('hist').addEventListener('click',()=>{
-  const body=$('hisBody'),ev=S.events,n=ev.length;
-  if(!n){body.innerHTML='<p class="note">ยังไม่มีรายการ</p>';open('hisOv');return;}
-  const color={};S.buttons.forEach(b=>color[b.id]=b.color);
-  let h=`<div class="stat">ทั้งหมด ${n} ครั้ง (แสดง 200 รายการล่าสุด)</div><table class="h"><tr><th>#</th><th>เวลา</th><th>ปุ่ม</th></tr>`;
-  for(let i=n-1;i>=Math.max(0,n-200);i--){
-    const e=ev[i];
-    h+=`<tr><td>${i+1}</td><td>${parts(e[0]).time}</td><td><span class="dot" style="background:${color[e[1]]||'#9ca3af'}"></span>${esc(e[2])}</td></tr>`;
-  }
-  body.innerHTML=h+'</table>';open('hisOv');
-});
+let histTab='cur';
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function rangeText(ev){
+  if(!ev.length)return '';
+  const a=parts(ev[0][0]),z=parts(ev[ev.length-1][0]);
+  return a.date+' '+a.time+' – '+(a.date===z.date?'':z.date+' ')+z.time;
+}
+function renderHist(){
+  const body=$('hisBody'),ev=S.events,n=ev.length;
+  let h=`<div class="tabs"><button data-tab="cur" class="${histTab==='cur'?'on':''}">รอบนี้ (${n})</button><button data-tab="old" class="${histTab==='old'?'on':''}">รอบที่บันทึกไว้ (${R.length})</button></div>`;
+  if(histTab==='cur'){
+    if(!n)h+='<p class="note">ยังไม่มีรายการในรอบนี้</p>';
+    else{
+      const color={};S.buttons.forEach(b=>color[b.id]=b.color);
+      h+=`<div class="stat">รอบนี้ ${n} ครั้ง (แสดง 200 รายการล่าสุด)</div><table class="h"><tr><th>#</th><th>เวลา</th><th>ปุ่ม</th></tr>`;
+      for(let i=n-1;i>=Math.max(0,n-200);i--){
+        const e=ev[i];
+        h+=`<tr><td>${i+1}</td><td>${parts(e[0]).time}</td><td><span class="dot" style="background:${color[e[1]]||'#9ca3af'}"></span>${esc(e[2])}</td></tr>`;
+      }
+      h+='</table>';
+    }
+  }else{
+    if(!R.length)h+='<p class="note">ยังไม่มีรอบที่บันทึกไว้<br>เมื่อนับเสร็จแต่ละรอบ ให้กด ⚙ → “บันทึกรอบนี้ลงประวัติ แล้วเริ่มรอบใหม่” รอบนั้นจะเก็บไว้ที่นี่ ดูย้อนหลัง ส่งออก CSV หรือเปิดกลับมานับต่อได้</p>';
+    else{
+      h+=`<button class="btn block" data-act="all">⬇ ส่งออกทุกรอบรวมเป็น CSV ไฟล์เดียว</button>`;
+      const canShare=!!(navigator.canShare&&navigator.share);
+      for(let i=R.length-1;i>=0;i--){
+        const r=R[i],m=r.meta||{},cnt={},col={};
+        (r.buttons||[]).forEach(b=>col[b.label]=b.color);
+        r.events.forEach(e=>cnt[e[2]]=(cnt[e[2]]||0)+1);
+        const chips=Object.keys(cnt).map(k=>`<span><i class="dot" style="background:${col[k]||'#9ca3af'}"></i>${esc(k)} <b>${cnt[k]}</b></span>`).join('');
+        const title=[m.site||'ไม่ระบุสถานี',m.point,m.counter&&('ผู้นับ '+m.counter)].filter(Boolean).join(' · ');
+        h+=`<div class="rcard"><div class="rt">รอบที่ ${i+1} · ${esc(title)}</div><div class="rs">${rangeText(r.events)} · ${r.events.length} ครั้ง${m.note?' · '+esc(m.note):''}</div><div class="rc">${chips}</div><div class="ra">`
+          +`<button class="btn" data-act="ev" data-id="${r.id}">⬇ CSV ทุกครั้ง</button><button class="btn" data-act="sum" data-id="${r.id}">⬇ CSV สรุป</button>`
+          +(canShare?`<button class="btn" data-act="share" data-id="${r.id}">📤 แชร์</button>`:'')
+          +`<button class="btn" data-act="resume" data-id="${r.id}">▶ นับต่อ</button><button class="btn danger" data-act="del" data-id="${r.id}">🗑 ลบ</button></div></div>`;
+      }
+    }
+  }
+  body.innerHTML=h;
+}
+$('hist').addEventListener('click',()=>{renderHist();open('hisOv');});
+$('hisBody').addEventListener('click',async e=>{
+  const t=e.target.closest('[data-tab],[data-act]');if(!t)return;
+  if(t.dataset.tab){histTab=t.dataset.tab;renderHist();return;}
+  const act=t.dataset.act;
+  if(act==='all'){download(fname('all_rounds'),csvAll());toast('สร้างไฟล์ CSV แล้ว');return;}
+  const r=R.find(x=>x.id===t.dataset.id);if(!r)return;
+  if(act==='ev'){download(fname('events',r.events,r.meta),csvEvents(r.events,r.meta));toast('สร้างไฟล์ CSV แล้ว');}
+  else if(act==='sum'){download(fname('summary'+S.cfg.interval+'min',r.events,r.meta),csvSummary(r.events,r.meta,r.buttons));toast('สร้างไฟล์ CSV แล้ว');}
+  else if(act==='share'){
+    try{const f=new File([blobOf(csvEvents(r.events,r.meta))],fname('events',r.events,r.meta),{type:'text/csv'});
+      if(navigator.canShare({files:[f]}))await navigator.share({files:[f],title:'ข้อมูลการนับ'});else toast('แชร์ไฟล์ไม่ได้ ใช้ดาวน์โหลดแทน');}catch(_){}
+  }
+  else if(act==='del'){
+    if(await ask(`ลบรอบนี้ (${r.events.length} ครั้ง) ออกจากประวัติ?\nย้อนกลับไม่ได้ — ส่งออก CSV ไว้แล้วหรือยัง?`,'ลบ')){
+      R=R.filter(x=>x.id!==r.id);saveRounds();renderHist();toast('ลบแล้ว');
+    }
+  }
+  else if(act==='resume'){
+    const msg=S.events.length?`เปิดรอบนี้กลับมานับต่อ?\nรอบปัจจุบัน (${S.events.length} ครั้ง) จะถูกบันทึกลงประวัติก่อน`:'เปิดรอบนี้กลับมานับต่อ?';
+    if(await ask(msg,'นับต่อ')){
+      const keep=R.filter(x=>x.id!==r.id);
+      const saved=R;R=keep;
+      if(!archiveCurrent()){R=saved;return;}
+      S.events=r.events.slice();S.meta=Object.assign({},r.meta);
+      if(r.buttons&&r.buttons.length)S.buttons=r.buttons.map(b=>({id:b.id,label:b.label,color:b.color}));
+      saveRounds();save();renderHeader();renderGrid();close('hisOv');toast('เปิดรอบเก่ากลับมานับต่อแล้ว');
+    }
+  }
+});
 
 /* ---------- CSV ---------- */
 function cell(v){v=v==null?'':String(v);return /[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
 function line(a){return a.map(cell).join(',');}
-function csvEvents(){
-  const m=S.meta,ev=S.events,t0=ev.length?ev[0][0]:0,per={};
-  const rows=[line(['no','date','time','datetime_iso','epoch_ms','sec_from_first','category','count_in_category','station','point','counter_id','note'])];
-  ev.forEach((e,i)=>{
+const EVH=['no','date','time','datetime_iso','epoch_ms','sec_from_first','category','count_in_category','station','point','counter_id','note'];
+function evRows(ev,m,rd){
+  const t0=ev.length?ev[0][0]:0,per={};
+  return ev.map((e,i)=>{
     const p=parts(e[0]);per[e[2]]=(per[e[2]]||0)+1;
-    rows.push(line([i+1,p.date,p.time,p.iso,e[0],Math.round((e[0]-t0)/1000),e[2],per[e[2]],m.site,m.point,m.counter,m.note]));
+    const row=[i+1,p.date,p.time,p.iso,e[0],Math.round((e[0]-t0)/1000),e[2],per[e[2]],m.site,m.point,m.counter,m.note];
+    return line(rd===undefined?row:[rd].concat(row));
   });
+}
+function csvEvents(ev,m){ev=ev||S.events;m=m||S.meta;return [line(EVH)].concat(evRows(ev,m)).join('\r\n')+'\r\n';}
+function csvAll(){
+  const rows=[line(['round'].concat(EVH))];let k=0;
+  R.forEach(r=>{k++;evRows(r.events,r.meta||{},k).forEach(x=>rows.push(x));});
+  if(S.events.length){k++;evRows(S.events,S.meta,k).forEach(x=>rows.push(x));}
   return rows.join('\r\n')+'\r\n';
 }
-function csvSummary(){
-  const m=S.meta,ev=S.events,iv=Math.max(1,S.cfg.interval|0)*60000;
-  const cats=[];S.buttons.forEach(b=>{if(!cats.includes(b.label))cats.push(b.label);});
+function csvSummary(ev,m,btns){
+  ev=ev||S.events;m=m||S.meta;btns=btns||S.buttons;
+  const step=Math.max(1,S.cfg.interval|0),iv=step*60000;
+  const cats=[];btns.forEach(b=>{if(!cats.includes(b.label))cats.push(b.label);});
   ev.forEach(e=>{if(!cats.includes(e[2]))cats.push(e[2]);});
   const first=new Date(ev[0][0]);
-  const mins=first.getHours()*60+first.getMinutes(),step=Math.max(1,S.cfg.interval|0);
+  const mins=first.getHours()*60+first.getMinutes();
   const start=new Date(first.getFullYear(),first.getMonth(),first.getDate(),0,Math.floor(mins/step)*step,0,0).getTime();
   const nb=Math.floor((ev[ev.length-1][0]-start)/iv)+1;
   const bins=Array.from({length:nb},()=>({}));
   ev.forEach(e=>{const k=Math.floor((e[0]-start)/iv);bins[k][e[2]]=(bins[k][e[2]]||0)+1;});
-  const rows=[line(['date','interval_start','interval_end',...cats,'total','station','point','counter_id','note'])];
-  bins.forEach((b,k)=>{
+  const rows=[line(['date','interval_start','interval_end'].concat(cats,['total','station','point','counter_id','note']))];
+  bins.forEach((bn,k)=>{
     const a=parts(start+k*iv),z=parts(start+(k+1)*iv);
-    const vals=cats.map(c=>b[c]||0);
-    rows.push(line([a.date,a.time.slice(0,5),z.time.slice(0,5),...vals,vals.reduce((x,y)=>x+y,0),m.site,m.point,m.counter,m.note]));
+    const vals=cats.map(c=>bn[c]||0);
+    rows.push(line([a.date,a.time.slice(0,5),z.time.slice(0,5)].concat(vals,[vals.reduce((x,y)=>x+y,0),m.site,m.point,m.counter,m.note])));
   });
   return rows.join('\r\n')+'\r\n';
 }
-function fname(kind){
-  const base=(S.meta.site||'count').replace(/[^\p{L}\p{M}\p{N}_-]+/gu,'_').replace(/^_+|_+$/g,'')||'count';
-  const t=S.events.length?S.events[0][0]:Date.now();
+function fname(kind,ev,m){
+  ev=ev||S.events;m=m||S.meta;
+  const base=(m.site||'count').replace(/[^\p{L}\p{M}\p{N}_-]+/gu,'_').replace(/^_+|_+$/g,'')||'count';
+  const t=ev.length?ev[0][0]:Date.now();
   return `${base}_${kind}_${stamp(t)}.csv`;
 }
 function blobOf(text){return new Blob(['﻿'+text],{type:'text/csv;charset=utf-8'});}
@@ -516,10 +614,12 @@ $('exp').addEventListener('click',()=>{
     :'ยังไม่มีรายการที่นับ';
   $('shEv').style.display=(navigator.canShare&&navigator.share)?'flex':'none';
   $('txBox').style.display='none';
+  $('dlAll').style.display=R.length?'flex':'none';
   open('expOv');
 });
 function needData(){if(!S.events.length){toast('ยังไม่มีรายการให้ส่งออก');return true;}return false;}
 $('dlEv').addEventListener('click',()=>{if(needData())return;download(fname('events'),csvEvents());toast('สร้างไฟล์ CSV แล้ว');});
+$('dlAll').addEventListener('click',()=>{download(fname('all_rounds'),csvAll());toast('สร้างไฟล์ CSV แล้ว');});
 $('dlSum').addEventListener('click',()=>{if(needData())return;download(fname('summary'+S.cfg.interval+'min'),csvSummary());toast('สร้างไฟล์ CSV แล้ว');});
 $('cpEv').addEventListener('click',async()=>{
   if(needData())return;
