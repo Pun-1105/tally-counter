@@ -57,6 +57,7 @@ footer{flex:0 0 auto;padding:0 8px 8px;display:flex;flex-direction:column;gap:6p
 .fbtn{height:60px;border-radius:14px;border:0;font-size:clamp(15px,4.6vw,19px);white-space:nowrap;padding:0 6px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 2px 0 rgba(0,0,0,.2)}
 .fbtn:active{filter:brightness(.9);transform:translateY(1px)}
 .fbtn[disabled]{opacity:.4;cursor:not-allowed}
+#saveRound{height:50px;background:#16a34a;color:#fff;width:100%;font-size:clamp(15px,4.6vw,18px)}
 #undo{flex:3;background:#fef3c7;color:#92400e;border:2px solid #f59e0b}
 #hist{flex:1;background:#fff;border:2px solid var(--line)}
 #exp{flex:2;background:#111827;color:#fff}
@@ -144,6 +145,7 @@ textarea.in1{resize:vertical;font-family:inherit}
     <button class="fbtn" id="hist" aria-label="ประวัติ">🕘</button>
     <button class="fbtn" id="exp">⬇ ส่งออก CSV</button>
   </div>
+  <button class="fbtn" id="saveRound" disabled>💾 บันทึกรอบนี้ลงประวัติ</button>
   <div id="saved"></div>
 </footer>
 
@@ -191,7 +193,7 @@ textarea.in1{resize:vertical;font-family:inherit}
 <div class="ov" id="frmOv"><div class="sheet">
   <div class="sh"><h2>แบบบันทึกจุดนับ</h2><button data-close="frmOv" aria-label="ปิด">✕</button></div>
   <div class="sb">
-    <p class="note" style="margin-top:0">กรอกก่อนเริ่มนับ (แก้ไขได้ตลอด) ค่าหลักจะถูกใส่ในทุกแถวของ CSV ส่วนที่เหลือส่งออกเป็นไฟล์ “แบบบันทึกจุดนับ” 1 แถวต่อ 1 รอบ</p>
+    <p class="note" style="margin-top:0">กรอกก่อนเริ่มนับ (แก้ไขได้ตลอด) ข้อมูลในแบบบันทึกทั้งหมดจะถูกใส่ในทุกแถวของไฟล์ CSV เดียวกับยอดนับ — ไม่มีไฟล์แยก</p>
 
     <h3>1. ผู้นับและสถานี / ทางเข้า</h3>
     <div class="row2">
@@ -207,11 +209,18 @@ textarea.in1{resize:vertical;font-family:inherit}
     <div class="row2">
       <div><label class="f">วันที่ (date)</label><input class="in1" type="date" data-m="date"></div>
       <div><label class="f">ช่วงเวลา (period)</label>
-        <select class="in1" data-m="period"><option value="">— เลือก —</option><option value="AM">AM (ช่วงเช้า)</option><option value="PM">PM (ช่วงเย็น)</option><option value="OTHER">อื่นๆ</option></select></div>
+        <select class="in1" data-m="period"><option value="">— เลือก —</option><option value="AM">เช้า 07.30–08.30 น.</option><option value="PM">เย็น 17.30–18.30 น.</option></select></div>
     </div>
 
     <h3>3. เส้นนับและทิศทางเข้า</h3>
-    <input class="in1" data-m="point" placeholder="เช่น เส้นนับหน้าบันไดทางเข้า 1 — คนเดินเข้าจากฝั่งถนนสุขุมวิท">
+    <div class="chks">
+      <label class="chk"><input type="checkbox" data-m="c1"> บันได</label>
+      <label class="chk"><input type="checkbox" data-m="c2"> บันไดเลื่อน</label>
+      <label class="chk"><input type="checkbox" data-m="c3"> ลิฟต์</label>
+    </div>
+    <input class="in1" data-m="cother" placeholder="อื่นๆ (ระบุ)">
+    <label class="f">รายละเอียดเพิ่มเติม (ทิศทาง / ฝั่งถนน) — ไม่บังคับ</label>
+    <input class="in1" data-m="point" placeholder="เช่น คนเดินเข้าจากฝั่งสุขุมวิท">
     <label class="f">สายที่นับ (line_counted) — เฉพาะสถานีเปลี่ยนสาย</label>
     <input class="in1" data-m="line_counted" placeholder="เช่น สายสีน้ำเงิน">
 
@@ -220,23 +229,16 @@ textarea.in1{resize:vertical;font-family:inherit}
 
     <h3>5. จุดลงรถที่เป็นไปได้ในรัศมี 50 ม.</h3>
     <div class="chks">
+      <label class="chk"><input type="checkbox" data-m="d6"> ป้ายรถเมล์</label>
       <label class="chk"><input type="checkbox" data-m="d1"> ปากซอย</label>
       <label class="chk"><input type="checkbox" data-m="d2"> ทางเข้าอาคาร</label>
       <label class="chk"><input type="checkbox" data-m="d3"> ช่องจอดริมถนน</label>
       <label class="chk"><input type="checkbox" data-m="d4"> จุดจอดวิน</label>
       <label class="chk"><input type="checkbox" data-m="d5"> ทางลงสะพานลอย</label>
     </div>
-    <input class="in1" data-m="dother" placeholder="จุดอื่น ๆ / รายละเอียด (ถ้ามี)">
+    <input class="in1" data-m="dother" placeholder="อื่นๆ (ระบุ)">
 
-    <h3>6. จุดจอดรถรับส่ง วิน และอาคารจอดรถ นอกพื้นที่สังเกต</h3>
-    <div class="chks">
-      <label class="chk"><input type="checkbox" data-m="o1"> จุดจอดรถรับส่ง</label>
-      <label class="chk"><input type="checkbox" data-m="o2"> วินมอเตอร์ไซค์</label>
-      <label class="chk"><input type="checkbox" data-m="o3"> อาคารจอดรถ</label>
-    </div>
-    <input class="in1" data-m="odetail" placeholder="ตำแหน่ง / ระยะจากสถานี (ม.)">
-
-    <h3>7. ประกาศห้ามหยุดหรือจอดรถหน้าสถานี / การบังคับใช้</h3>
+    <h3>6. ประกาศห้ามหยุดหรือจอดรถหน้าสถานี / การบังคับใช้</h3>
     <div class="row2">
       <div><label class="f">ประกาศห้ามหยุด/จอด</label>
         <select class="in1" data-m="sign"><option value="">— เลือก —</option><option value="มีประกาศ">มีประกาศ</option><option value="ไม่มีประกาศ">ไม่มีประกาศ</option><option value="ไม่ทราบ">ไม่ทราบ</option></select></div>
@@ -244,15 +246,14 @@ textarea.in1{resize:vertical;font-family:inherit}
         <select class="in1" data-m="enf"><option value="">— เลือก —</option><option value="เข้มงวด">เข้มงวด</option><option value="บางครั้ง">บางครั้ง</option><option value="ไม่มีการบังคับ">ไม่มีการบังคับ</option><option value="ไม่ทราบ">ไม่ทราบ</option></select></div>
     </div>
 
-    <h3>8. เหตุขัดข้อง (ประทับเวลาอัตโนมัติ)</h3>
+    <h3>7. หมายเหตุ / เหตุขัดข้อง</h3>
+    <label class="f">หมายเหตุ</label>
+    <input class="in1" data-m="note" placeholder="เช่น อากาศ / กิจกรรมพิเศษ">
+    <label class="f">เหตุขัดข้อง (ประทับเวลาอัตโนมัติ)</label>
     <div class="chipbox" id="incChips"></div>
     <div class="brow"><input class="in1" id="incText" placeholder="พิมพ์เหตุขัดข้องอื่น ๆ" maxlength="120"><button class="btn pri" id="incAdd" style="flex:0 0 auto">＋ บันทึก</button></div>
     <div id="incList"></div>
 
-    <h3>หมายเหตุอื่น ๆ</h3>
-    <input class="in1" data-m="note" placeholder="เช่น อากาศ / กิจกรรมพิเศษ">
-
-    <div style="margin-top:16px"><button class="btn dark block" id="dlSetup2">⬇ ดาวน์โหลด CSV — แบบบันทึกจุดนับ (ทุกรอบ)</button></div>
   </div>
 </div></div>
 
@@ -263,7 +264,6 @@ textarea.in1{resize:vertical;font-family:inherit}
     <div class="stat" id="expStat"></div>
     <button class="btn pri block" id="dlEv">⬇ ดาวน์โหลด CSV — เวลาของทุกครั้งที่กด</button>
     <button class="btn dark block" id="dlSum">⬇ ดาวน์โหลด CSV — สรุปรายช่วงเวลา</button>
-    <button class="btn block" id="dlSetup">⬇ ดาวน์โหลด CSV — แบบบันทึกจุดนับ (ทุกรอบ)</button>
     <button class="btn block" id="dlAll" style="display:none">⬇ ดาวน์โหลด CSV — ทุกรอบที่บันทึกไว้ + รอบนี้ (ไฟล์เดียว)</button>
     <button class="btn block" id="cpEv">📋 คัดลอก CSV (ทุกครั้งที่กด)</button>
     <button class="btn block" id="shEv" style="display:none">📤 แชร์ไฟล์ (LINE / อีเมล / Drive)</button>
@@ -301,7 +301,7 @@ const DEFAULT_BUTTONS=()=>[
 function todayStr(){const d=new Date(),z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate());}
 const DEFAULT=()=>({
   meta:{counter:'',site:'',station_id:'',entrance_id:'',date:todayStr(),period:'',point:'',line_counted:'',obs:'',
-        d1:false,d2:false,d3:false,d4:false,d5:false,dother:'',o1:false,o2:false,o3:false,odetail:'',sign:'',enf:'',note:''},
+        c1:false,c2:false,c3:false,cother:'',d6:false,d1:false,d2:false,d3:false,d4:false,d5:false,dother:'',sign:'',enf:'',note:''},
   incidents:[],                    // [epoch_ms, text]
   buttons:DEFAULT_BUTTONS(),
   events:[],                       // [epoch_ms, button_id, label_at_press]
@@ -423,12 +423,14 @@ function updateCounts(){
   $('total').textContent=S.events.length;
   const last=S.events[S.events.length-1];
   $('undo').disabled=!last;
+  $('saveRound').disabled=!last;
+  $('saveRound').textContent=last?`💾 บันทึกรอบนี้ลงประวัติ (${S.events.length} ครั้ง)`:'💾 บันทึกรอบนี้ลงประวัติ';
   $('last').textContent=last?`ล่าสุด: ${last[2]} · ${parts(last[0]).time} · ครั้งที่ ${S.events.length}`:'ยังไม่มีการนับ';
 }
 function renderHeader(){
   const m=S.meta;
   $('hSite').textContent=[m.station_id,m.site].filter(Boolean).join(' ')||'ตัวนับคน';
-  $('hSub').textContent=[m.entrance_id&&('ทางเข้า '+m.entrance_id),m.period,m.counter&&('ผู้นับ '+m.counter)].filter(Boolean).join(' · ')||'กด 📋 เพื่อกรอกแบบบันทึกจุดนับ';
+  $('hSub').textContent=[m.entrance_id&&('ทางเข้า '+m.entrance_id),({AM:'เช้า',PM:'เย็น'})[m.period]||m.period,m.counter&&('ผู้นับ '+m.counter)].filter(Boolean).join(' · ')||'กด 📋 เพื่อกรอกแบบบันทึกจุดนับ';
   $('formDot').style.display=(m.counter&&(m.station_id||m.site)&&m.period)?'none':'block';
 }
 
@@ -547,6 +549,7 @@ $('newRound').addEventListener('click',async()=>{
     if(archiveCurrent()){S.events=[];S.incidents=[];S.meta.period='';S.meta.date=todayStr();save();updateCounts();renderHeader();close('setOv');toast('บันทึกลงประวัติแล้ว — เริ่มรอบใหม่ (ตรวจวันที่/ช่วงเวลาในแบบบันทึก 📋)');}
   }
 });
+$('saveRound').addEventListener('click',()=>$('newRound').click());
 $('clearRound').addEventListener('click',async()=>{
   if(!S.events.length){toast('ยังไม่มีรายการ');return;}
   if(await ask(`ล้างรอบนี้ ${S.events.length} ครั้ง ทิ้งโดยไม่บันทึกประวัติ?\nส่งออก CSV แล้วหรือยัง? ย้อนกลับไม่ได้`,'ล้างทิ้ง')){
@@ -626,7 +629,7 @@ function renderHist(){
         (r.buttons||[]).forEach(b=>col[b.label]=b.color);
         r.events.forEach(e=>cnt[e[2]]=(cnt[e[2]]||0)+1);
         const chips=Object.keys(cnt).map(k=>`<span><i class="dot" style="background:${col[k]||'#9ca3af'}"></i>${esc(k)} <b>${cnt[k]}</b></span>`).join('');
-        const title=[[m.station_id,m.site].filter(Boolean).join(' ')||'ไม่ระบุสถานี',m.entrance_id&&('ทางเข้า '+m.entrance_id),m.period,m.counter&&('ผู้นับ '+m.counter)].filter(Boolean).join(' · ');
+        const title=[[m.station_id,m.site].filter(Boolean).join(' ')||'ไม่ระบุสถานี',m.entrance_id&&('ทางเข้า '+m.entrance_id),({AM:'เช้า',PM:'เย็น'})[m.period]||m.period,m.counter&&('ผู้นับ '+m.counter)].filter(Boolean).join(' · ');
         h+=`<div class="rcard"><div class="rt">รอบที่ ${i+1} · ${esc(title)}</div><div class="rs">${rangeText(r.events)} · ${r.events.length} ครั้ง${m.note?' · '+esc(m.note):''}</div><div class="rc">${chips}</div><div class="ra">`
           +`<button class="btn" data-act="ev" data-id="${r.id}">⬇ CSV ทุกครั้ง</button><button class="btn" data-act="sum" data-id="${r.id}">⬇ CSV สรุป</button>`
           +(canShare?`<button class="btn" data-act="share" data-id="${r.id}">📤 แชร์</button>`:'')
@@ -643,10 +646,10 @@ $('hisBody').addEventListener('click',async e=>{
   const act=t.dataset.act;
   if(act==='all'){download(fname('all_rounds'),csvAll());toast('สร้างไฟล์ CSV แล้ว');return;}
   const r=R.find(x=>x.id===t.dataset.id);if(!r)return;
-  if(act==='ev'){download(fname('events',r.events,r.meta),csvEvents(r.events,r.meta));toast('สร้างไฟล์ CSV แล้ว');}
-  else if(act==='sum'){download(fname('summary'+S.cfg.interval+'min',r.events,r.meta),csvSummary(r.events,r.meta,r.buttons));toast('สร้างไฟล์ CSV แล้ว');}
+  if(act==='ev'){download(fname('events',r.events,r.meta),csvEvents(r.events,r.meta,r.incidents));toast('สร้างไฟล์ CSV แล้ว');}
+  else if(act==='sum'){download(fname('summary'+S.cfg.interval+'min',r.events,r.meta),csvSummary(r.events,r.meta,r.buttons,r.incidents));toast('สร้างไฟล์ CSV แล้ว');}
   else if(act==='share'){
-    try{const f=new File([blobOf(csvEvents(r.events,r.meta))],fname('events',r.events,r.meta),{type:'text/csv'});
+    try{const f=new File([blobOf(csvEvents(r.events,r.meta,r.incidents))],fname('events',r.events,r.meta),{type:'text/csv'});
       if(navigator.canShare({files:[f]}))await navigator.share({files:[f],title:'ข้อมูลการนับ'});else toast('แชร์ไฟล์ไม่ได้ ใช้ดาวน์โหลดแทน');}catch(_){}
   }
   else if(act==='del'){
@@ -670,24 +673,32 @@ $('hisBody').addEventListener('click',async e=>{
 /* ---------- CSV ---------- */
 function cell(v){v=v==null?'':String(v);return /[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
 function line(a){return a.map(cell).join(',');}
-const EVH=['no','date','time','datetime_iso','epoch_ms','sec_from_first','category','count_in_category','station','point','counter_id','note','station_id','entrance_id','period','line_counted'];
-function evRows(ev,m,rd){
-  const t0=ev.length?ev[0][0]:0,per={};
+const EVH=['no','date','time','datetime_iso','epoch_ms','sec_from_first','category','count_in_category','station','point','counter_id','note','station_id','entrance_id','period','line_counted'].concat(['survey_date','observation_area_50m','dropoff_points_50m','dropoff_other','no_stopping_sign','enforcement','incidents']);
+function pointText(m){
+  const L=[];
+  if(m.c1)L.push('บันได');if(m.c2)L.push('บันไดเลื่อน');if(m.c3)L.push('ลิฟต์');
+  if(m.cother)L.push('อื่นๆ: '+m.cother);
+  if(m.point)L.push(m.point);
+  return L.join('; ');
+}
+function evRows(ev,m,rd,inc){
+  const t0=ev.length?ev[0][0]:0,per={},sx=setupCols(m,inc);
   return ev.map((e,i)=>{
     const p=parts(e[0]);per[e[2]]=(per[e[2]]||0)+1;
-    const row=[i+1,p.date,p.time,p.iso,e[0],Math.round((e[0]-t0)/1000),e[2],per[e[2]],m.site,m.point,m.counter,m.note,m.station_id,m.entrance_id,m.period,m.line_counted];
+    const row=[i+1,p.date,p.time,p.iso,e[0],Math.round((e[0]-t0)/1000),e[2],per[e[2]],m.site,pointText(m),m.counter,m.note,m.station_id,m.entrance_id,m.period,m.line_counted].concat(sx);
     return line(rd===undefined?row:[rd].concat(row));
   });
 }
-function csvEvents(ev,m){ev=ev||S.events;m=m||S.meta;return [line(EVH)].concat(evRows(ev,m)).join('\r\n')+'\r\n';}
+function csvEvents(ev,m,inc){if(!ev){ev=S.events;m=S.meta;inc=S.incidents;}return [line(EVH)].concat(evRows(ev,m,undefined,inc)).join('\r\n')+'\r\n';}
 function csvAll(){
   const rows=[line(['round'].concat(EVH))];let k=0;
-  R.forEach(r=>{k++;evRows(r.events,r.meta||{},k).forEach(x=>rows.push(x));});
-  if(S.events.length){k++;evRows(S.events,S.meta,k).forEach(x=>rows.push(x));}
+  R.forEach(r=>{k++;evRows(r.events,r.meta||{},k,r.incidents).forEach(x=>rows.push(x));});
+  if(S.events.length){k++;evRows(S.events,S.meta,k,S.incidents).forEach(x=>rows.push(x));}
   return rows.join('\r\n')+'\r\n';
 }
-function csvSummary(ev,m,btns){
-  ev=ev||S.events;m=m||S.meta;btns=btns||S.buttons;
+function csvSummary(ev,m,btns,inc){
+  if(!ev){ev=S.events;m=S.meta;btns=S.buttons;inc=S.incidents;}
+  const sx=setupCols(m,inc);
   const step=Math.max(1,S.cfg.interval|0),iv=step*60000;
   const cats=[];btns.forEach(b=>{if(!cats.includes(b.label))cats.push(b.label);});
   ev.forEach(e=>{if(!cats.includes(e[2]))cats.push(e[2]);});
@@ -697,33 +708,21 @@ function csvSummary(ev,m,btns){
   const nb=Math.floor((ev[ev.length-1][0]-start)/iv)+1;
   const bins=Array.from({length:nb},()=>({}));
   ev.forEach(e=>{const k=Math.floor((e[0]-start)/iv);bins[k][e[2]]=(bins[k][e[2]]||0)+1;});
-  const rows=[line(['date','interval_start','interval_end'].concat(cats,['total','station','point','counter_id','note','station_id','entrance_id','period','line_counted']))];
+  const rows=[line(['date','interval_start','interval_end'].concat(cats,['total','station','point','counter_id','note','station_id','entrance_id','period','line_counted'].concat(SETX)))];
   bins.forEach((bn,k)=>{
     const a=parts(start+k*iv),z=parts(start+(k+1)*iv);
     const vals=cats.map(c=>bn[c]||0);
-    rows.push(line([a.date,a.time.slice(0,5),z.time.slice(0,5)].concat(vals,[vals.reduce((x,y)=>x+y,0),m.site,m.point,m.counter,m.note,m.station_id,m.entrance_id,m.period,m.line_counted])));
+    rows.push(line([a.date,a.time.slice(0,5),z.time.slice(0,5)].concat(vals,[vals.reduce((x,y)=>x+y,0),m.site,pointText(m),m.counter,m.note,m.station_id,m.entrance_id,m.period,m.line_counted].concat(sx))));
   });
   return rows.join('\r\n')+'\r\n';
 }
 
-const DROP=[['d1','ปากซอย'],['d2','ทางเข้าอาคาร'],['d3','ช่องจอดริมถนน'],['d4','จุดจอดวิน'],['d5','ทางลงสะพานลอย']];
-const OUTP=[['o1','จุดจอดรถรับส่ง'],['o2','วินมอเตอร์ไซค์'],['o3','อาคารจอดรถ']];
-const SETH=['round','counter_id','station','station_id','entrance_id','survey_date','period','count_line_direction','line_counted','observation_area_50m','dropoff_points_50m','dropoff_other','outside_points','outside_detail','no_stopping_sign','enforcement','incidents','note','n_events','first_event','last_event'];
-function setupRow(rd,m,ev,inc){
+const DROP=[['d6','ป้ายรถเมล์'],['d1','ปากซอย'],['d2','ทางเข้าอาคาร'],['d3','ช่องจอดริมถนน'],['d4','จุดจอดวิน'],['d5','ทางลงสะพานลอย']];
+const SETX=['survey_date','observation_area_50m','dropoff_points_50m','dropoff_other','no_stopping_sign','enforcement','incidents'];
+function setupCols(m,inc){
   const pick=L=>L.filter(x=>m[x[0]]).map(x=>x[1]).join('; ');
-  const a=ev.length?parts(ev[0][0]):null,z=ev.length?parts(ev[ev.length-1][0]):null;
-  return line([rd,m.counter,m.site,m.station_id,m.entrance_id,m.date,m.period,m.point,m.line_counted,m.obs,pick(DROP),m.dother,pick(OUTP),m.odetail,m.sign,m.enf,
-    (inc||[]).map(i=>parts(i[0]).time+' '+i[1]).join(' | '),m.note,ev.length,a?a.date+' '+a.time:'',z?z.date+' '+z.time:'']);
+  return [m.date,m.obs,pick(DROP),m.dother,m.sign,m.enf,(inc||[]).map(i=>parts(i[0]).time+' '+i[1]).join(' | ')];
 }
-function setupHasData(){return R.length||S.events.length||S.incidents.length||S.meta.counter||S.meta.site||S.meta.station_id;}
-function csvSetup(){
-  const rows=[line(SETH)];let k=0;
-  R.forEach(r=>{k++;rows.push(setupRow(k,r.meta||{},r.events,r.incidents));});
-  if(S.events.length||S.incidents.length||S.meta.counter||S.meta.site||S.meta.station_id){k++;rows.push(setupRow(k,S.meta,S.events,S.incidents));}
-  return rows.join('\r\n')+'\r\n';
-}
-function dlSetup(){if(!setupHasData()){toast('ยังไม่มีข้อมูลแบบบันทึก');return;}download(fname('setup'),csvSetup());toast('สร้างไฟล์ CSV แล้ว');}
-$('dlSetup').addEventListener('click',dlSetup);$('dlSetup2').addEventListener('click',dlSetup);
 function fname(kind,ev,m){
   ev=ev||S.events;m=m||S.meta;
   const clean=v=>String(v||'').replace(/[^\p{L}\p{M}\p{N}_-]+/gu,'_').replace(/^_+|_+$/g,'');
