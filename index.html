@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#111827">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ตัวนับคน">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>ตัวนับคน (Tally Counter)</title>
+<style>
+:root{--bg:#e5e7eb;--ink:#111827;--muted:#6b7280;--panel:#ffffff;--line:#d1d5db;--bar:#111827;--scale:1;--accent:#2563eb}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{
+  font-family:"Sarabun","Noto Sans Thai","Leelawadee UI",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  background:var(--bg);color:var(--ink);display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden;
+  touch-action:manipulation;-webkit-user-select:none;user-select:none;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+button,input,select,textarea{font:inherit;color:inherit}
+input,textarea{-webkit-user-select:text;user-select:text}
+
+/* ---------- header ---------- */
+header{display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--bar);color:#fff;flex:0 0 auto}
+.hl{flex:1;min-width:0}
+.hl .t1{font-weight:700;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hl .t2{font-size:12px;color:#9ca3af;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.clock{font-variant-numeric:tabular-nums;font-weight:700;font-size:26px;letter-spacing:.5px;line-height:1}
+.tot{text-align:right;line-height:1.1}
+.tot b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.tot span{font-size:11px;color:#9ca3af}
+.hbtn{width:44px;height:44px;border-radius:12px;border:0;background:#374151;color:#fff;font-size:22px;cursor:pointer;flex:0 0 auto}
+.hbtn:active{background:#4b5563}
+
+/* ---------- count grid ---------- */
+#grid{flex:1;min-height:0;display:grid;gap:8px;padding:8px;grid-auto-rows:minmax(0,1fr)}
+.cbtn{
+  position:relative;border-radius:18px;cursor:pointer;overflow:hidden;
+  box-shadow:0 3px 0 rgba(0,0,0,.28);transition:transform .05s,filter .05s;outline:none;min-height:0;min-width:0;
+}
+.cbtn:active,.cbtn.flash{transform:scale(.97);filter:brightness(1.18)}
+.cbtn .in{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(var(--u,4px)*3);text-align:center;pointer-events:none}
+.cbtn .lab{font-weight:700;margin-bottom:calc(var(--u,4px)*1);font-size:calc(min(var(--u,4px)*11, var(--w,4px)*16) * var(--scale));line-height:1.15;max-width:100%;overflow-wrap:anywhere}
+.cbtn .num{font-weight:800;font-variant-numeric:tabular-nums;line-height:1;font-size:calc(min(var(--u,4px)*36, var(--w,4px)*62 / var(--d,2)) * var(--scale))}
+.cbtn .key{position:absolute;top:calc(var(--u,4px)*2);left:calc(var(--u,4px)*3);font-size:calc(var(--u,4px)*5 + 4px);opacity:.55;font-weight:700}
+.empty{white-space:pre-line;grid-column:1/-1;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:18px;text-align:center;padding:20px}
+
+/* ---------- footer ---------- */
+footer{flex:0 0 auto;padding:0 8px 8px;display:flex;flex-direction:column;gap:6px}
+#last{font-size:14px;color:#374151;text-align:center;min-height:20px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.frow{display:flex}.frow>*+*{margin-left:8px}
+.fbtn{height:60px;border-radius:14px;border:0;font-size:clamp(15px,4.6vw,19px);white-space:nowrap;padding:0 6px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.fbtn:active{filter:brightness(.9);transform:translateY(1px)}
+.fbtn[disabled]{opacity:.4;cursor:not-allowed}
+#undo{flex:3;background:#fef3c7;color:#92400e;border:2px solid #f59e0b}
+#hist{flex:1;background:#fff;border:2px solid var(--line)}
+#exp{flex:2;background:#111827;color:#fff}
+#saved{font-size:11px;color:#6b7280;text-align:center}
+#saved.bad{color:#b91c1c;font-weight:700}
+
+/* ---------- overlays ---------- */
+.ov{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(17,24,39,.55);display:none;align-items:flex-end;justify-content:center;z-index:20}
+.ov.on{display:flex}
+.sheet{background:var(--panel);width:100%;max-width:640px;max-height:92dvh;border-radius:20px 20px 0 0;display:flex;flex-direction:column;overflow:hidden}
+@media (min-width:700px){.ov{align-items:center}.sheet{border-radius:20px}}
+.sh{display:flex;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
+.sh h2{margin:0;font-size:19px;flex:1}
+.sh button{border:0;background:#e5e7eb;border-radius:10px;width:40px;height:40px;font-size:20px;cursor:pointer}
+.sb{padding:12px 16px 20px;overflow:auto;-webkit-overflow-scrolling:touch}
+.sb h3{margin:18px 0 8px;font-size:14px;color:var(--muted);text-transform:none;letter-spacing:.3px}
+.sb h3:first-child{margin-top:4px}
+label.f{display:block;font-size:13px;color:#374151;margin:8px 0 3px}
+.in1{width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:#fff;font-size:16px}
+.in1:focus{outline:2px solid var(--accent);border-color:var(--accent)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.brow{display:flex;gap:6px;align-items:center;margin-bottom:8px}
+.brow .in1{flex:1;min-width:0}
+.brow input[type=color]{width:46px;height:42px;padding:2px;border:1.5px solid var(--line);border-radius:10px;background:#fff;flex:0 0 auto}
+.sm{border:1.5px solid var(--line);background:#fff;border-radius:10px;width:38px;height:42px;font-size:16px;cursor:pointer;flex:0 0 auto}
+.sm:active{background:#e5e7eb}
+.sm.del{color:#b91c1c}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:11px 14px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-weight:600;font-size:16px;cursor:pointer}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.dark{background:#111827;border-color:#111827;color:#fff}
+.btn.danger{color:#b91c1c;border-color:#fca5a5}
+.btn:active{filter:brightness(.92)}
+.btn.block{display:flex;width:100%;margin-bottom:8px}
+.chk{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:16px}
+.chk input{width:22px;height:22px}
+.note{font-size:13px;color:var(--muted);line-height:1.5;margin:6px 0}
+.stat{background:#f3f4f6;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.6;margin-bottom:12px;font-variant-numeric:tabular-nums}
+table.h{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+table.h td,table.h th{padding:6px 8px;border-bottom:1px solid #e5e7eb;text-align:left}
+table.h th{font-size:12px;color:var(--muted);position:sticky;top:0;background:#fff}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+#toast{position:fixed;left:50%;bottom:calc(110px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#111827;color:#fff;padding:10px 16px;border-radius:12px;font-size:15px;z-index:40;opacity:0;pointer-events:none;transition:opacity .15s;max-width:90vw;text-align:center}
+#toast.on{opacity:.96}
+#ask .sheet{max-width:420px;border-radius:20px}
+#ask .sb{padding:20px}
+#askMsg{font-size:17px;line-height:1.5;margin:0 0 16px;white-space:pre-line}
+#ask .acts{display:flex;gap:10px}#ask .acts .btn{flex:1}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hl">
+    <div class="t1" id="hSite">ตัวนับคน</div>
+    <div class="t2" id="hSub"></div>
+  </div>
+  <div class="clock" id="clock">--:--:--</div>
+  <div class="tot"><b id="total">0</b><span>รวม</span></div>
+  <button class="hbtn" id="gear" aria-label="ตั้งค่า">⚙</button>
+</header>
+
+<div id="grid" aria-label="ปุ่มนับ"><div class="empty" id="boot">ถ้าเห็นข้อความนี้ แสดงว่า JavaScript ไม่ทำงานในตัวเปิดไฟล์นี้\nให้เปิดไฟล์ด้วย Chrome หรือ Safari โดยตรง (ไม่ใช่ตัวดูตัวอย่างในแอปแชท / Drive / อีเมล)\n<noscript>และเปิดใช้ JavaScript</noscript></div></div>
+
+<footer>
+  <div id="last"></div>
+  <div class="frow">
+    <button class="fbtn" id="undo" disabled>↩ ยกเลิกล่าสุด</button>
+    <button class="fbtn" id="hist" aria-label="ประวัติ">☰</button>
+    <button class="fbtn" id="exp">⬇ ส่งออก CSV</button>
+  </div>
+  <div id="saved"></div>
+</footer>
+
+<!-- Settings -->
+<div class="ov" id="setOv"><div class="sheet">
+  <div class="sh"><h2>ตั้งค่า</h2><button data-close="setOv" aria-label="ปิด">✕</button></div>
+  <div class="sb">
+    <h3>ข้อมูลการนับ (จะถูกใส่ในทุกแถวของ CSV)</h3>
+    <div class="row2">
+      <div><label class="f" for="fSite">สถานี / สถานที่</label><input class="in1" id="fSite" placeholder="เช่น MRT สามย่าน"></div>
+      <div><label class="f" for="fPoint">จุดนับ / ทิศทาง</label><input class="in1" id="fPoint" placeholder="เช่น ทางเข้า 2"></div>
+    </div>
+    <div class="row2">
+      <div><label class="f" for="fCounter">รหัสผู้นับ (counter_id)</label><input class="in1" id="fCounter" placeholder="เช่น C1"></div>
+      <div><label class="f" for="fNote">หมายเหตุ</label><input class="in1" id="fNote" placeholder="เช่น ฝนตก"></div>
+    </div>
+
+    <h3>ปุ่มนับ</h3>
+    <div id="btnList"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn" id="addBtn">＋ เพิ่มปุ่ม</button>
+      <button class="btn" id="defBtn">คืนค่าปุ่มเริ่มต้น</button>
+    </div>
+    <p class="note">การเปลี่ยนชื่อปุ่มจะไม่แก้ข้อมูลที่บันทึกไปแล้ว (แต่ละครั้งที่กดเก็บชื่อปุ่ม ณ ตอนกดไว้) ใช้ได้ 1–12 ปุ่ม</p>
+
+    <h3>การแสดงผล</h3>
+    <div class="row2">
+      <div><label class="f" for="fCols">จำนวนคอลัมน์ของปุ่ม</label>
+        <select class="in1" id="fCols"><option value="0">อัตโนมัติ</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></div>
+      <div><label class="f" for="fScale">ขนาดตัวอักษรบนปุ่ม</label><input class="in1" type="range" id="fScale" min="0.6" max="1.4" step="0.1"></div>
+    </div>
+
+    <h3>การตอบสนอง</h3>
+    <label class="chk"><input type="checkbox" id="fVib"> สั่นเมื่อกด (ถ้าอุปกรณ์รองรับ)</label>
+    <label class="chk"><input type="checkbox" id="fSnd"> เสียงสั้น ๆ เมื่อกด</label>
+    <label class="chk"><input type="checkbox" id="fWake"> กันหน้าจอดับระหว่างนับ</label>
+    <label class="chk"><input type="checkbox" id="fKeys"> แสดงหมายเลขปุ่ม (คีย์ลัดบนคอมพิวเตอร์: กด 1–9, Backspace = ยกเลิก)</label>
+
+    <h3>ไฟล์สรุปรายช่วงเวลา</h3>
+    <label class="f" for="fInt">ความยาวช่วง (นาที)</label>
+    <input class="in1" type="number" id="fInt" min="1" max="120" step="1" style="max-width:140px">
+
+    <h3>จัดการข้อมูล</h3>
+    <button class="btn block danger" id="newRound">เริ่มรอบใหม่ (ล้างรายการที่นับไว้)</button>
+    <button class="btn block danger" id="wipeAll">ล้างทุกอย่างและคืนค่าเริ่มต้น</button>
+    <p class="note">ข้อมูลเก็บในเบราว์เซอร์ของเครื่องนี้เท่านั้น ไม่ส่งออกอินเทอร์เน็ต ควรส่งออก CSV ก่อนล้างข้อมูลหรือเคลียร์ข้อมูลเบราว์เซอร์ทุกครั้ง</p>
+  </div>
+</div></div>
+
+<!-- Export -->
+<div class="ov" id="expOv"><div class="sheet">
+  <div class="sh"><h2>ส่งออก CSV</h2><button data-close="expOv" aria-label="ปิด">✕</button></div>
+  <div class="sb">
+    <div class="stat" id="expStat"></div>
+    <button class="btn pri block" id="dlEv">⬇ ดาวน์โหลด CSV — เวลาของทุกครั้งที่กด</button>
+    <button class="btn dark block" id="dlSum">⬇ ดาวน์โหลด CSV — สรุปรายช่วงเวลา</button>
+    <button class="btn block" id="cpEv">📋 คัดลอก CSV (ทุกครั้งที่กด)</button>
+    <button class="btn block" id="shEv" style="display:none">📤 แชร์ไฟล์ (LINE / อีเมล / Drive)</button>
+    <button class="btn block" id="txEv">🔎 แสดงข้อความ CSV (ถ้าดาวน์โหลด/คัดลอกไม่ได้ ให้เลือกคัดลอกเอง)</button>
+    <textarea class="in1" id="txBox" readonly rows="8" style="display:none;font-family:monospace;font-size:12px;margin-bottom:8px"></textarea>
+    <p class="note">ไฟล์ใช้ UTF-8 มี BOM เปิดใน Excel แล้วภาษาไทยไม่เพี้ยน เวลาบันทึกตามเขตเวลาของเครื่อง ถึงระดับวินาที (มี epoch_ms และ datetime_iso ให้ตรวจสอบเพิ่ม)</p>
+  </div>
+</div></div>
+
+<!-- History -->
+<div class="ov" id="hisOv"><div class="sheet">
+  <div class="sh"><h2>รายการล่าสุด</h2><button data-close="hisOv" aria-label="ปิด">✕</button></div>
+  <div class="sb" id="hisBody"></div>
+</div></div>
+
+<!-- Confirm -->
+<div class="ov" id="ask" style="z-index:30"><div class="sheet">
+  <div class="sb"><p id="askMsg"></p><div class="acts"><button class="btn" id="askNo">ยกเลิก</button><button class="btn pri" id="askOk">ตกลง</button></div></div>
+</div></div>
+
+<div id="errbar" style="display:none;position:fixed;left:0;right:0;top:0;z-index:99;background:#b91c1c;color:#fff;padding:8px 12px;font-size:13px;-webkit-user-select:text;user-select:text"></div>
+<div id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+window.addEventListener('error',function(e){var b=document.getElementById('errbar');if(b){b.style.display='block';b.textContent='เกิดข้อผิดพลาด: '+(e.message||e.error)+' (บรรทัด '+(e.lineno||'?')+') — โปรดถ่ายหน้าจอส่งให้ผู้พัฒนา';}});
+const KEY='tallycounter.v1';
+const PALETTE=['#2563eb','#ea580c','#6b7280','#16a34a','#9333ea','#dc2626','#0891b2','#ca8a04','#db2777','#0f766e','#4338ca','#be123c'];
+const DEFAULT_BUTTONS=()=>[
+  {id:'b1',label:'เดิน',color:'#2563eb'},
+  {id:'b2',label:'วิธีอื่น',color:'#ea580c'},
+  {id:'b3',label:'ไม่แน่ใจ',color:'#6b7280'}
+];
+const DEFAULT=()=>({
+  meta:{site:'',point:'',counter:'',note:''},
+  buttons:DEFAULT_BUTTONS(),
+  events:[],                       // [epoch_ms, button_id, label_at_press]
+  cfg:{cols:0,scale:1,vibrate:true,sound:false,wake:true,keys:false,interval:15}
+});
+
+let S=load();
+let saveOk=true;
+
+const $=id=>document.getElementById(id);
+const p2=n=>String(n).padStart(2,'0');
+
+/* ---------- storage ---------- */
+function load(){
+  try{
+    const raw=localStorage.getItem(KEY);
+    if(raw){
+      const o=JSON.parse(raw), d=DEFAULT();
+      const s={meta:Object.assign(d.meta,o.meta||{}),buttons:Array.isArray(o.buttons)&&o.buttons.length?o.buttons:d.buttons,
+        events:Array.isArray(o.events)?o.events:[],cfg:Object.assign(d.cfg,o.cfg||{})};
+      return s;
+    }
+  }catch(e){}
+  return DEFAULT();
+}
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(S));saveOk=true;}catch(e){saveOk=false;}
+  const el=$('saved');
+  if(saveOk){el.className='';el.textContent=S.events.length?'● บันทึกในเครื่องอัตโนมัติแล้ว':'';}
+  else{el.className='bad';el.textContent='⚠ บันทึกอัตโนมัติไม่ได้ในเบราว์เซอร์นี้ — ส่งออก CSV บ่อย ๆ และอย่าปิดหน้านี้';}
+}
+
+/* ---------- time helpers ---------- */
+function parts(ms){
+  const d=new Date(ms);
+  const o=-d.getTimezoneOffset(), sg=o>=0?'+':'-', a=Math.abs(o);
+  const date=`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;
+  const time=`${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;
+  const iso=`${date}T${time}.${String(ms%1000).padStart(3,'0')}${sg}${p2(Math.floor(a/60))}:${p2(a%60)}`;
+  return {date,time,iso};
+}
+function stamp(ms){const x=parts(ms);return x.date.replace(/-/g,'')+'_'+x.time.replace(/:/g,'');}
+
+/* ---------- colors ---------- */
+function ink(hex){
+  const h=(hex||'#000').replace('#','');
+  const n=parseInt(h.length===3?h.split('').map(c=>c+c).join(''):h,16);
+  const r=(n>>16)&255,g=(n>>8)&255,b=n&255;
+  const L=0.2126*r+0.7152*g+0.0722*b;
+  return L>170?'#111827':'#ffffff';
+}
+
+/* ---------- toast / confirm ---------- */
+let tt;
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),1800);}
+function ask(msg,ok){
+  return new Promise(res=>{
+    $('askMsg').textContent=msg;$('askOk').textContent=ok||'ตกลง';$('ask').classList.add('on');
+    const done=v=>{$('ask').classList.remove('on');$('askOk').onclick=null;$('askNo').onclick=null;res(v);};
+    $('askOk').onclick=()=>done(true);$('askNo').onclick=()=>done(false);
+  });
+}
+
+/* ---------- counts ---------- */
+function counts(){const c={};for(const e of S.events)c[e[1]]=(c[e[1]]||0)+1;return c;}
+
+/* ---------- render ---------- */
+function autoCols(n){
+  const land=window.innerWidth>window.innerHeight*1.15;
+  if(S.cfg.cols>0)return Math.min(S.cfg.cols,n);
+  if(land)return n<=3?n:Math.min(6,Math.ceil(n/2));
+  return n<=3?1:(n<=8?2:3);
+}
+function renderGrid(){
+  const g=$('grid'),c=counts(),n=S.buttons.length;
+  document.documentElement.style.setProperty('--scale',S.cfg.scale);
+  g.innerHTML='';
+  if(!n){g.style.gridTemplateColumns='1fr';g.innerHTML='<div class="empty">ยังไม่มีปุ่มนับ — กด ⚙ เพื่อเพิ่มปุ่ม</div>';return;}
+  g.style.gridTemplateColumns=`repeat(${autoCols(n)},minmax(0,1fr))`;
+  S.buttons.forEach((b,i)=>{
+    const d=document.createElement('div');
+    d.className='cbtn';d.dataset.id=b.id;d.setAttribute('role','button');d.tabIndex=0;
+    d.style.background=b.color;d.style.color=ink(b.color);
+    d.innerHTML='<div class="in"><div class="lab"></div><div class="num"></div></div>';
+    d.querySelector('.lab').textContent=b.label||'(ไม่มีชื่อ)';
+    if(S.cfg.keys&&i<9){const k=document.createElement('div');k.className='key';k.textContent=i+1;d.appendChild(k);}
+    g.appendChild(d);
+  });
+  updateCounts();sizeBtns();
+}
+function sizeBtns(){
+  document.querySelectorAll('.cbtn').forEach(el=>{
+    const r=el.getBoundingClientRect();
+    el.style.setProperty('--u',(Math.min(r.width,r.height)/100)+'px');
+    el.style.setProperty('--w',(r.width/100)+'px');
+  });
+}
+function updateCounts(){
+  const c=counts();
+  document.querySelectorAll('.cbtn').forEach(el=>{
+    const v=c[el.dataset.id]||0,num=el.querySelector('.num');
+    num.textContent=v;el.style.setProperty('--d',Math.max(2,String(v).length));
+  });
+  $('total').textContent=S.events.length;
+  const last=S.events[S.events.length-1];
+  $('undo').disabled=!last;
+  $('last').textContent=last?`ล่าสุด: ${last[2]} · ${parts(last[0]).time} · ครั้งที่ ${S.events.length}`:'ยังไม่มีการนับ';
+}
+function renderHeader(){
+  const m=S.meta;
+  $('hSite').textContent=m.site||'ตัวนับคน';
+  $('hSub').textContent=[m.point,m.counter&&('ผู้นับ '+m.counter)].filter(Boolean).join(' · ')||'กด ⚙ เพื่อตั้งชื่อสถานี/จุดนับ';
+}
+
+/* ---------- feedback ---------- */
+let actx;
+function beep(){
+  try{
+    actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+    const o=actx.createOscillator(),g=actx.createGain();
+    o.frequency.value=880;g.gain.value=.08;o.connect(g);g.connect(actx.destination);
+    o.start();o.stop(actx.currentTime+.05);
+  }catch(e){}
+}
+
+/* ---------- press / undo ---------- */
+function press(id){
+  const b=S.buttons.find(x=>x.id===id);if(!b)return;
+  S.events.push([Date.now(),b.id,b.label||'']);
+  save();updateCounts();
+  const el=document.querySelector(`.cbtn[data-id="${id}"]`);
+  if(el){el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),110);}
+  if(S.cfg.vibrate&&navigator.vibrate){try{navigator.vibrate(18);}catch(e){}}
+  if(S.cfg.sound)beep();
+}
+function undo(){
+  const e=S.events.pop();
+  if(!e){toast('ไม่มีรายการให้ยกเลิก');return;}
+  save();updateCounts();
+  toast(`ยกเลิกแล้ว: ${e[2]} (${parts(e[0]).time})`);
+  if(S.cfg.vibrate&&navigator.vibrate){try{navigator.vibrate([20,40,20]);}catch(_){}}
+}
+$('grid').addEventListener('pointerdown',e=>{
+  const el=e.target.closest('.cbtn');
+  if(!el||!e.isPrimary||(e.pointerType==='mouse'&&e.button!==0))return;
+  e.preventDefault();press(el.dataset.id);
+});
+$('grid').addEventListener('keydown',e=>{
+  if(e.key==='Enter'||e.key===' '){const el=e.target.closest('.cbtn');if(el){e.preventDefault();press(el.dataset.id);}}
+});
+$('grid').addEventListener('contextmenu',e=>e.preventDefault());
+$('undo').addEventListener('click',undo);
+document.addEventListener('keydown',e=>{
+  const tag=(e.target.tagName||'').toLowerCase();
+  if(tag==='input'||tag==='textarea'||tag==='select')return;
+  if(document.querySelector('.ov.on'))return;
+  if(/^[1-9]$/.test(e.key)){const b=S.buttons[+e.key-1];if(b)press(b.id);}
+  else if(e.key==='Backspace'||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z')){e.preventDefault();undo();}
+});
+
+/* ---------- overlays ---------- */
+function open(id){$(id).classList.add('on');}
+function close(id){$(id).classList.remove('on');}
+document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>{
+  const id=b.dataset.close;close(id);
+  if(id==='setOv'){renderHeader();renderGrid();}
+}));
+document.querySelectorAll('.ov').forEach(o=>o.addEventListener('pointerdown',e=>{
+  if(e.target===o&&o.id!=='ask'){close(o.id);if(o.id==='setOv'){renderHeader();renderGrid();}}
+}));
+
+/* ---------- settings ---------- */
+function fillSettings(){
+  $('fSite').value=S.meta.site;$('fPoint').value=S.meta.point;$('fCounter').value=S.meta.counter;$('fNote').value=S.meta.note;
+  $('fCols').value=String(S.cfg.cols);$('fScale').value=S.cfg.scale;
+  $('fVib').checked=S.cfg.vibrate;$('fSnd').checked=S.cfg.sound;$('fWake').checked=S.cfg.wake;$('fKeys').checked=S.cfg.keys;
+  $('fInt').value=S.cfg.interval;
+  renderBtnList();
+}
+function bindMeta(id,obj,key,num){
+  $(id).addEventListener('input',()=>{
+    let v=$(id).type==='checkbox'?$(id).checked:$(id).value;
+    if(num){v=parseFloat(v);if(!(v>0))return;}
+    obj()[key]=v;save();if(id==='fWake')wakeSync();renderHeader();
+  });
+}
+bindMeta('fSite',()=>S.meta,'site');bindMeta('fPoint',()=>S.meta,'point');bindMeta('fCounter',()=>S.meta,'counter');bindMeta('fNote',()=>S.meta,'note');
+$('fCols').addEventListener('change',()=>{S.cfg.cols=parseInt($('fCols').value,10)||0;save();});
+bindMeta('fScale',()=>S.cfg,'scale',true);
+bindMeta('fVib',()=>S.cfg,'vibrate');bindMeta('fSnd',()=>S.cfg,'sound');bindMeta('fWake',()=>S.cfg,'wake');bindMeta('fKeys',()=>S.cfg,'keys');
+$('fInt').addEventListener('input',()=>{const v=Math.round(parseFloat($('fInt').value));if(v>=1&&v<=120){S.cfg.interval=v;save();}});
+
+function renderBtnList(){
+  const box=$('btnList');box.innerHTML='';
+  const c=counts();
+  S.buttons.forEach((b,i)=>{
+    const r=document.createElement('div');r.className='brow';
+    r.innerHTML='<input class="in1" placeholder="ชื่อปุ่ม" maxlength="40"><input type="color" aria-label="สี"><button class="sm" aria-label="ขึ้น">▲</button><button class="sm" aria-label="ลง">▼</button><button class="sm del" aria-label="ลบ">✕</button>';
+    const [t,col,up,dn,del]=r.children;
+    t.value=b.label;col.value=b.color;
+    t.addEventListener('input',()=>{b.label=t.value;save();});
+    col.addEventListener('input',()=>{b.color=col.value;save();});
+    up.addEventListener('click',()=>{if(i>0){[S.buttons[i-1],S.buttons[i]]=[S.buttons[i],S.buttons[i-1]];save();renderBtnList();}});
+    dn.addEventListener('click',()=>{if(i<S.buttons.length-1){[S.buttons[i+1],S.buttons[i]]=[S.buttons[i],S.buttons[i+1]];save();renderBtnList();}});
+    del.addEventListener('click',async()=>{
+      const n=c[b.id]||0;
+      const ok=await ask(n?`ลบปุ่ม "${b.label}" ?\nปุ่มนี้มีการนับ ${n} ครั้ง ข้อมูลที่บันทึกแล้วยังอยู่ใน CSV`:`ลบปุ่ม "${b.label}" ?`,'ลบ');
+      if(ok){S.buttons.splice(i,1);save();renderBtnList();}
+    });
+    box.appendChild(r);
+  });
+}
+$('addBtn').addEventListener('click',()=>{
+  if(S.buttons.length>=12){toast('มีได้สูงสุด 12 ปุ่ม');return;}
+  const used=new Set(S.buttons.map(b=>b.color));
+  const color=PALETTE.find(c=>!used.has(c))||PALETTE[S.buttons.length%PALETTE.length];
+  S.buttons.push({id:'b'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),label:'ปุ่ม '+(S.buttons.length+1),color});
+  save();renderBtnList();
+});
+$('defBtn').addEventListener('click',async()=>{
+  if(await ask('คืนค่าปุ่มเป็น 3 ปุ่มเริ่มต้น (เดิน / วิธีอื่น / ไม่แน่ใจ)?\nข้อมูลที่นับไว้แล้วจะยังอยู่ใน CSV แต่จะไม่แสดงยอดบนปุ่มที่ถูกแทนที่','คืนค่า')){
+    S.buttons=DEFAULT_BUTTONS();save();renderBtnList();
+  }
+});
+$('gear').addEventListener('click',()=>{fillSettings();open('setOv');});
+$('newRound').addEventListener('click',async()=>{
+  if(!S.events.length){toast('ยังไม่มีรายการ');return;}
+  if(await ask(`ล้างรายการที่นับไว้ ${S.events.length} ครั้ง เพื่อเริ่มรอบใหม่?\n\nส่งออก CSV แล้วหรือยัง? การล้างย้อนกลับไม่ได้`,'ล้างรายการ')){
+    S.events=[];save();updateCounts();close('setOv');toast('เริ่มรอบใหม่แล้ว');
+  }
+});
+$('wipeAll').addEventListener('click',async()=>{
+  if(await ask('ล้างทุกอย่าง (รายการนับ ปุ่ม และการตั้งค่า) แล้วคืนเป็นค่าเริ่มต้น?\nย้อนกลับไม่ได้','ล้างทั้งหมด')){
+    S=DEFAULT();save();renderHeader();renderGrid();close('setOv');toast('คืนค่าเริ่มต้นแล้ว');
+  }
+});
+
+/* ---------- history ---------- */
+$('hist').addEventListener('click',()=>{
+  const body=$('hisBody'),ev=S.events,n=ev.length;
+  if(!n){body.innerHTML='<p class="note">ยังไม่มีรายการ</p>';open('hisOv');return;}
+  const color={};S.buttons.forEach(b=>color[b.id]=b.color);
+  let h=`<div class="stat">ทั้งหมด ${n} ครั้ง (แสดง 200 รายการล่าสุด)</div><table class="h"><tr><th>#</th><th>เวลา</th><th>ปุ่ม</th></tr>`;
+  for(let i=n-1;i>=Math.max(0,n-200);i--){
+    const e=ev[i];
+    h+=`<tr><td>${i+1}</td><td>${parts(e[0]).time}</td><td><span class="dot" style="background:${color[e[1]]||'#9ca3af'}"></span>${esc(e[2])}</td></tr>`;
+  }
+  body.innerHTML=h+'</table>';open('hisOv');
+});
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
+/* ---------- CSV ---------- */
+function cell(v){v=v==null?'':String(v);return /[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+function line(a){return a.map(cell).join(',');}
+function csvEvents(){
+  const m=S.meta,ev=S.events,t0=ev.length?ev[0][0]:0,per={};
+  const rows=[line(['no','date','time','datetime_iso','epoch_ms','sec_from_first','category','count_in_category','station','point','counter_id','note'])];
+  ev.forEach((e,i)=>{
+    const p=parts(e[0]);per[e[2]]=(per[e[2]]||0)+1;
+    rows.push(line([i+1,p.date,p.time,p.iso,e[0],Math.round((e[0]-t0)/1000),e[2],per[e[2]],m.site,m.point,m.counter,m.note]));
+  });
+  return rows.join('\r\n')+'\r\n';
+}
+function csvSummary(){
+  const m=S.meta,ev=S.events,iv=Math.max(1,S.cfg.interval|0)*60000;
+  const cats=[];S.buttons.forEach(b=>{if(!cats.includes(b.label))cats.push(b.label);});
+  ev.forEach(e=>{if(!cats.includes(e[2]))cats.push(e[2]);});
+  const first=new Date(ev[0][0]);
+  const mins=first.getHours()*60+first.getMinutes(),step=Math.max(1,S.cfg.interval|0);
+  const start=new Date(first.getFullYear(),first.getMonth(),first.getDate(),0,Math.floor(mins/step)*step,0,0).getTime();
+  const nb=Math.floor((ev[ev.length-1][0]-start)/iv)+1;
+  const bins=Array.from({length:nb},()=>({}));
+  ev.forEach(e=>{const k=Math.floor((e[0]-start)/iv);bins[k][e[2]]=(bins[k][e[2]]||0)+1;});
+  const rows=[line(['date','interval_start','interval_end',...cats,'total','station','point','counter_id','note'])];
+  bins.forEach((b,k)=>{
+    const a=parts(start+k*iv),z=parts(start+(k+1)*iv);
+    const vals=cats.map(c=>b[c]||0);
+    rows.push(line([a.date,a.time.slice(0,5),z.time.slice(0,5),...vals,vals.reduce((x,y)=>x+y,0),m.site,m.point,m.counter,m.note]));
+  });
+  return rows.join('\r\n')+'\r\n';
+}
+function fname(kind){
+  const base=(S.meta.site||'count').replace(/[^\p{L}\p{M}\p{N}_-]+/gu,'_').replace(/^_+|_+$/g,'')||'count';
+  const t=S.events.length?S.events[0][0]:Date.now();
+  return `${base}_${kind}_${stamp(t)}.csv`;
+}
+function blobOf(text){return new Blob(['﻿'+text],{type:'text/csv;charset=utf-8'});}
+function download(name,text){
+  const a=document.createElement('a');a.href=URL.createObjectURL(blobOf(text));a.download=name;
+  document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000);
+}
+$('exp').addEventListener('click',()=>{
+  const ev=S.events;
+  $('expStat').innerHTML=ev.length
+    ?`บันทึกแล้ว <b>${ev.length}</b> ครั้ง<br>เริ่ม ${parts(ev[0][0]).date} ${parts(ev[0][0]).time}<br>ล่าสุด ${parts(ev[ev.length-1][0]).date} ${parts(ev[ev.length-1][0]).time}`
+    :'ยังไม่มีรายการที่นับ';
+  $('shEv').style.display=(navigator.canShare&&navigator.share)?'flex':'none';
+  $('txBox').style.display='none';
+  open('expOv');
+});
+function needData(){if(!S.events.length){toast('ยังไม่มีรายการให้ส่งออก');return true;}return false;}
+$('dlEv').addEventListener('click',()=>{if(needData())return;download(fname('events'),csvEvents());toast('สร้างไฟล์ CSV แล้ว');});
+$('dlSum').addEventListener('click',()=>{if(needData())return;download(fname('summary'+S.cfg.interval+'min'),csvSummary());toast('สร้างไฟล์ CSV แล้ว');});
+$('cpEv').addEventListener('click',async()=>{
+  if(needData())return;
+  try{await navigator.clipboard.writeText(csvEvents());toast('คัดลอกแล้ว — วางใน Excel / Google Sheets ได้');}
+  catch(e){
+    const ta=document.createElement('textarea');ta.value=csvEvents();document.body.appendChild(ta);ta.select();
+    let ok=false;try{ok=document.execCommand('copy');}catch(_){}
+    ta.remove();toast(ok?'คัดลอกแล้ว':'คัดลอกไม่สำเร็จ ใช้ปุ่มดาวน์โหลดแทน');
+  }
+});
+$('txEv').addEventListener('click',()=>{
+  if(needData())return;
+  const t=$('txBox');t.value=csvEvents();t.style.display='block';t.focus();t.select();
+});
+$('shEv').addEventListener('click',async()=>{
+  if(needData())return;
+  try{
+    const f=new File([blobOf(csvEvents())],fname('events'),{type:'text/csv'});
+    if(navigator.canShare({files:[f]}))await navigator.share({files:[f],title:'ข้อมูลการนับ'});
+    else toast('อุปกรณ์นี้แชร์ไฟล์ไม่ได้ ใช้ดาวน์โหลดแทน');
+  }catch(e){}
+});
+
+/* ---------- clock, wake lock, layout ---------- */
+let lastSec='';
+function tick(){const t=parts(Date.now()).time;if(t!==lastSec){lastSec=t;$('clock').textContent=t;}}
+setInterval(tick,200);tick();
+
+let wl=null;
+async function wakeSync(){
+  try{
+    if(S.cfg.wake&&'wakeLock' in navigator&&document.visibilityState==='visible'){
+      if(!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null;});}
+    }else if(wl){await wl.release();wl=null;}
+  }catch(e){wl=null;}
+}
+document.addEventListener('visibilitychange',wakeSync);
+document.addEventListener('pointerdown',()=>{if(S.cfg.wake&&!wl)wakeSync();},{passive:true});
+window.addEventListener('resize',()=>renderGrid());
+
+/* ---------- init ---------- */
+renderHeader();renderGrid();save();wakeSync();
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){navigator.serviceWorker.register('sw.js').catch(function(){});}
+})();
+</script>
+</body>
+</html>
